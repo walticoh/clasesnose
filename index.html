@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Control de Horarios y Docentes</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            width: 100%;
+            max-width: 800px;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        label .required {
+            color: #e74c3c;
+            margin-left: 4px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            background: #fafafa;
+            font-family: inherit;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        input:hover, select:hover, textarea:hover {
+            border-color: #764ba2;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 15px;
+            justify-content: flex-end;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #f0f0f0;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #229954;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(39, 174, 96, 0.4);
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(231, 76, 60, 0.4);
+        }
+
+        .alert {
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            border: 2px solid #c3e6cb;
+            color: #155724;
+            display: block;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            border: 2px solid #f5c6cb;
+            color: #721c24;
+            display: block;
+        }
+
+        .help-text {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .inline-group {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .form-actions {
+                flex-direction: column;
+            }
+
+            .form-actions .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 Sistema de Control Horarios</h1>
+            <p>Gestión de Docentes y Horarios de Clases</p>
+        </div>
+
+        <div id="alertMessage" class="alert"></div>
+
+        <!-- Formulario para Docentes -->
+        <form id="docenteForm" onsubmit="return handleDocenteSubmit(event)">
+            <h3 style="color: #667eea; margin-bottom: 20px;">👨‍🏫 Registrar Docente</h3>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="docenteId">ID del Docente <span class="required">*</span></label>
+                    <input type="number" id="docenteId" placeholder="Ej: 1, 2, 3..." required>
+                    <div class="help-text">Identificador único del docente</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="nombreDocente">Nombre del Docente <span class="required">*</span></label>
+                    <input type="text" id="nombreDocente" placeholder="Ej: Ing. Miguel Cruz" required>
+                    <div class="help-text">Nombre completo del docente</div>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="emailDocente">Email <span class="required">*</span></label>
+                    <input type="email" id="emailDocente" placeholder="docente@universidad.edu" required>
+                    <div class="help-text">Email institucional del docente</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="especialidadDocente">Especialidad</label>
+                    <input type="text" id="especialidadDocente" placeholder="Ej: Bases de Datos, IA, Redes...">
+                    <div class="help-text">Área de especialización del docente</div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Registrar Docente</button>
+                <button type="reset" class="btn btn-secondary">Limpiar</button>
+            </div>
+        </form>
+
+        <hr style="margin: 30px 0; border: none; border-top: 2px solid #f0f0f0;">
+
+        <!-- Formulario para Horarios -->
+        <form id="horarioForm" onsubmit="return handleHorarioSubmit(event)">
+            <h3 style="color: #764ba2; margin-bottom: 20px;">⏰ Registrar Horario de Clase</h3>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="horarioId">ID del Horario <span class="required">*</span></label>
+                    <input type="number" id="horarioId" placeholder="Ej: 101, 102, 103..." required>
+                    <div class="help-text">Identificador único del horario</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="materia">Materia <span class="required">*</span></label>
+                    <input type="text" id="materia" placeholder="Ej: Bases de Datos 1" required>
+                    <div class="help-text">Nombre de la materia</div>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="dia">Día de la Semana <span class="required">*</span></label>
+                    <select id="dia" required>
+                        <option value="">Seleccione un día</option>
+                        <option value="Lunes">Lunes</option>
+                        <option value="Martes">Martes</option>
+                        <option value="Miércoles">Miércoles</option>
+                        <option value="Jueves">Jueves</option>
+                        <option value="Viernes">Viernes</option>
+                        <option value="Sábado">Sábado</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="horaInicio">Hora de Inicio <span class="required">*</span></label>
+                    <input type="time" id="horaInicio" required>
+                    <div class="help-text">Formato: HH:MM (24 horas)</div>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="aula">Aula</label>
+                    <input type="text" id="aula" placeholder="Ej: Lab-2, Aula-4, Auditorio Central">
+                    <div class="help-text">Ubicación de la clase</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="docenteAsignado">Docente Asignado <span class="required">*</span></label>
+                    <select id="docenteAsignado" required>
+                        <option value="">Seleccione un docente</option>
+                        <!-- Opciones cargadas dinámicamente -->
+                    </select>
+                    <div class="help-text">Docente que imparte la materia</div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-success">Registrar Horario</button>
+                <button type="reset" class="btn btn-secondary">Limpiar</button>
+            </div>
+        </form>
+
+        <hr style="margin: 30px 0; border: none; border-top: 2px solid #f0f0f0;">
+
+        <!-- Sección para consultar y eliminar -->
+        <div style="text-align: center;">
+            <h3 style="color: #333; margin-bottom: 20px;">🔄 Acciones Adicionales</h3>
+            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                <button onclick="consultarHorarios()" class="btn btn-primary">Consultar Horarios</button>
+                <button onclick="eliminarHorario()" class="btn btn-danger">Eliminar Horario</button>
+                <button onclick="eliminarDocente()" class="btn btn-danger">Eliminar Docente</button>
+                <button onclick="actualizarAula()" class="btn btn-primary">Actualizar Aula</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Datos de ejemplo (simulación de base de datos)
+        let docentes = [
+            { id: 1, nombre: 'Ing. Miguel Cruz', email: 'mcruz@univ.edu', especialidad: 'Big Data & BD' },
+            { id: 2, nombre: 'Dra. Elena Ramos', email: 'eramos@univ.edu', especialidad: 'Inteligencia Artificial' }
+        ];
+
+        let horarios = [
+            { id: 101, materia: 'Base de Datos 1', dia: 'Lunes', horaInicio: '08:00', aula: 'Auditorio Central', idDocente: 1 },
+            { id: 103, materia: 'Machine Learning', dia: 'Martes', horaInicio: '10:00', aula: 'Aula-4', idDocente: 2 }
+        ];
+
+        // Función para mostrar mensajes
+        function showMessage(message, type = 'success') {
+            const alertDiv = document.getElementById('alertMessage');
+            alertDiv.textContent = message;
+            alertDiv.className = `alert alert-${type}`;
+            setTimeout(() => {
+                alertDiv.className = 'alert';
+            }, 5000);
+        }
+
+        // Cargar docentes en el select
+        function cargarDocentes() {
+            const select = document.getElementById('docenteAsignado');
+            select.innerHTML = '<option value="">Seleccione un docente</option>';
+            docentes.forEach(docente => {
+                const option = document.createElement('option');
+                option.value = docente.id;
+                option.textContent = `${docente.nombre} (${docente.especialidad})`;
+                select.appendChild(option);
+            });
+        }
+
+        // Manejar envío del formulario de docentes
+        function handleDocenteSubmit(event) {
+            event.preventDefault();
+            
+            const id = parseInt(document.getElementById('docenteId').value);
+            const nombre = document.getElementById('nombreDocente').value;
+            const email = document.getElementById('emailDocente').value;
+            const especialidad = document.getElementById('especialidadDocente').value || 'Sin especialidad';
+
+            // Validar que el ID no exista
+            if (docentes.find(d => d.id === id)) {
+                showMessage('Error: Ya existe un docente con este ID', 'error');
+                return false;
+            }
+
+            // Registrar docente
+            docentes.push({ id, nombre, email, especialidad });
+            cargarDocentes();
+            showMessage(`✅ Docente ${nombre} registrado exitosamente`);
+            
+            // Limpiar formulario
+            document.getElementById('docenteForm').reset();
+            return false;
+        }
+
+        // Manejar envío del formulario de horarios
+        function handleHorarioSubmit(event) {
+            event.preventDefault();
+            
+            const id = parseInt(document.getElementById('horarioId').value);
+            const materia = document.getElementById('materia').value;
+            const dia = document.getElementById('dia').value;
+            const horaInicio = document.getElementById('horaInicio').value;
+            const aula = document.getElementById('aula').value || 'Sin asignar';
+            const idDocente = parseInt(document.getElementById('docenteAsignado').value);
+
+            // Validar que el ID no exista
+            if (horarios.find(h => h.id === id)) {
+                showMessage('Error: Ya existe un horario con este ID', 'error');
+                return false;
+            }
+
+            // Validar que se haya seleccionado un docente
+            if (!idDocente) {
+                showMessage('Error: Debes seleccionar un docente', 'error');
+                return false;
+            }
+
+            // Registrar horario
+            horarios.push({ id, materia, dia, horaInicio, aula, idDocente });
+            showMessage(`✅ Horario de ${materia} registrado exitosamente`);
+            
+            // Limpiar formulario
+            document.getElementById('horarioForm').reset();
+            return false;
+        }
+
+        // Consultar horarios con datos de docente
+        function consultarHorarios() {
+            if (horarios.length === 0) {
+                showMessage('No hay horarios registrados', 'error');
+                return;
+            }
+
+            let mensaje = '📋 HORARIOS REGISTRADOS:\n\n';
+            horarios.forEach(h => {
+                const docente = docentes.find(d => d.id === h.idDocente);
+                mensaje += `- ${h.materia} | ${h.dia} ${h.horaInicio} | Aula: ${h.aula} | Docente: ${docente ? docente.nombre : 'Sin asignar'}\n`;
+            });
+            
+            alert(mensaje);
+            showMessage('Consulta realizada con éxito');
+        }
+
+        // Eliminar horario
+        function eliminarHorario() {
+            const id = prompt('Ingrese el ID del horario a eliminar:');
+            if (!id) return;
+            
+            const index = horarios.findIndex(h => h.id === parseInt(id));
+            if (index === -1) {
+                showMessage('No se encontró el horario especificado', 'error');
+                return;
+            }
+
+            const horarioEliminado = horarios[index];
+            horarios.splice(index, 1);
+            showMessage(`🗑️ Horario de ${horarioEliminado.materia} eliminado exitosamente`);
+        }
+
+        // Eliminar docente
+        function eliminarDocente() {
+            const id = prompt('Ingrese el ID del docente a eliminar:');
+            if (!id) return;
+            
+            const index = docentes.findIndex(d => d.id === parseInt(id));
+            if (index === -1) {
+                showMessage('No se encontró el docente especificado', 'error');
+                return;
+            }
+
+            const docenteEliminado = docentes[index];
+            docentes.splice(index, 1);
+            cargarDocentes();
+            showMessage(`🗑️ Docente ${docenteEliminado.nombre} eliminado exitosamente`);
+        }
+
+        // Actualizar aula
+        function actualizarAula() {
+            const id = prompt('Ingrese el ID del horario a actualizar:');
+            if (!id) return;
+            
+            const horario = horarios.find(h => h.id === parseInt(id));
+            if (!horario) {
+                showMessage('No se encontró el horario especificado', 'error');
+                return;
+            }
+
+            const nuevaAula = prompt(`Aula actual: ${horario.aula}\nIngrese la nueva aula:`);
+            if (!nuevaAula) return;
+
+            horario.aula = nuevaAula;
+            showMessage(`✅ Aula actualizada a: ${nuevaAula}`);
+        }
+
+        // Inicializar al cargar la página
+        document.addEventListener('DOMContentLoaded', function() {
+            cargarDocentes();
+            showMessage('🚀 Sistema listo para usar', 'success');
+        });
+    </script>
+</body>
+</html>
